@@ -5,6 +5,8 @@
 - File scanner in `src/scanner.ts` uses globby with gitignore support
 - Detectors should go in `src/detectors/` directory
 - Each detector exports a function returning typed service arrays
+- Use the `yaml` package (already installed) for parsing YAML files
+- docker-compose `depends_on` can be either `string[]` or `Record<string, unknown>` — handle both
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -18,4 +20,18 @@
   - Each detector returns an array of service objects with a `type` discriminator
   - The `scanFiles()` function from `src/scanner.ts` provides the file list for detectors to work with
   - Use `fs.readFileSync` for reading files in detectors (no async needed for config file scanning)
+---
+
+## 2026-03-03 - US-004
+- Implemented docker-compose detector in `src/detectors/docker-compose.ts`
+- Parses docker-compose.yml, docker-compose.yaml, compose.yml, compose.yaml
+- Extracts service names from the `services:` block
+- Detects `depends_on` relationships (both array and object forms)
+- Returns services with type 'docker-compose', including dependsOn array
+- Installed `yaml` package as a dependency
+- Files changed: `src/detectors/docker-compose.ts` (new), `package.json`, `package-lock.json`
+- **Learnings for future iterations:**
+  - The `yaml` package is now available for any YAML parsing needs
+  - docker-compose `depends_on` has two formats: array of strings or object with service names as keys
+  - Also check for `compose.yml` / `compose.yaml` (newer Docker Compose V2 naming convention)
 ---
