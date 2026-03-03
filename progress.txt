@@ -18,6 +18,8 @@
 - When processing `$ref` values in OpenAPI specs, strip the fragment (`#/...`) before extracting the file basename
 - MQ detector uses table-driven pattern configs: `{ pattern, role, extractName }[]` — cleaner than per-system functions
 - Extract SQS queue names from URLs (last path segment), SNS topic names from ARNs (last colon segment)
+- Aggregator in `src/aggregator.ts` normalizes names (strip `-service`, `-api`, `-svc`, `-server`, `-backend` suffixes; extract first segment from hostnames) for deduplication
+- Aggregator function signature: `aggregateServices(envVar, docker, http, grpc, k8s, graphqlOpenapi, mq)` — takes arrays from each detector
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -139,4 +141,21 @@
   - NATS and Redis pub/sub share the same `.publish()` / `.subscribe()` API pattern
   - BullMQ has separate classes: `Queue` for publishing, `Worker` for consuming
   - Celery tasks use `@app.task` decorator pattern followed by `def function_name` — requires multiline-capable regex
+---
+
+## 2026-03-03 - US-010
+- Implemented service aggregator and deduplication in `src/aggregator.ts`
+- Test suite in `src/aggregator.test.ts` (13 tests)
+- Runs all detector results through a unified pipeline
+- Normalizes service names for deduplication:
+  - Strips common suffixes: `-service`, `-svc`, `-api`, `-server`, `-backend`
+  - Extracts first segment from hostnames (e.g., `orders-api.internal.example.com` → `orders-api` → `orders`)
+- Each aggregated service tracks: normalized name, deduplicated `detectedBy` types, and all original `sources`
+- Results sorted alphabetically by name
+- Files changed: `src/aggregator.ts` (new), `src/aggregator.test.ts` (new)
+- **Learnings for future iterations:**
+  - The `AggregatedService` interface has `name`, `detectedBy: string[]`, and `sources: DiscoveredService[]`
+  - Name normalization strips suffixes first, then uses as Map key for grouping
+  - `detectedBy` is deduplicated (uses Set) while `sources` keeps all original records
+  - Hostname-based names (from HTTP detector) need first-segment extraction before suffix stripping
 ---
