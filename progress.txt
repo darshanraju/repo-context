@@ -1,0 +1,21 @@
+## Codebase Patterns
+- Project uses ESM (`"type": "module"`) with `.js` extensions in imports
+- TypeScript strict mode, target ES2022, module Node16
+- CLI uses commander with subcommands in `src/commands/`
+- File scanner in `src/scanner.ts` uses globby with gitignore support
+- Detectors should go in `src/detectors/` directory
+- Each detector exports a function returning typed service arrays
+
+## 2026-03-03 - US-003
+- Implemented environment variable detector in `src/detectors/env-var.ts`
+- Scans .env files, docker-compose files, and source code for service URL patterns
+- Detects *_SERVICE_URL, *_API_BASE, *_API_URL, *_BASE_URL, *_ENDPOINT, *_HOST
+- Extracts normalized service names (e.g., USER_SERVICE_URL -> 'user')
+- Deduplicates by variable+source combination
+- Files changed: `src/detectors/env-var.ts` (new)
+- **Learnings for future iterations:**
+  - Detectors live in `src/detectors/` directory
+  - Each detector returns an array of service objects with a `type` discriminator
+  - The `scanFiles()` function from `src/scanner.ts` provides the file list for detectors to work with
+  - Use `fs.readFileSync` for reading files in detectors (no async needed for config file scanning)
+---
