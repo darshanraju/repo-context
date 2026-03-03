@@ -20,6 +20,9 @@
 - Extract SQS queue names from URLs (last path segment), SNS topic names from ARNs (last colon segment)
 - Aggregator in `src/aggregator.ts` normalizes names (strip `-service`, `-api`, `-svc`, `-server`, `-backend` suffixes; extract first segment from hostnames) for deduplication
 - Aggregator function signature: `aggregateServices(envVar, docker, http, grpc, k8s, graphqlOpenapi, mq)` — takes arrays from each detector
+- Use `@inquirer/prompts` for interactive prompts (`select`, `input`, `confirm`)
+- `discoverServices(rootDir)` in `src/commands/init.ts` runs all detectors and returns `AggregatedService[]`
+- Init command exports: `discoverServices`, `promptAnalysisMode`, `promptServiceMappings`, `AnalysisMode`, `ServiceMapping`, `InitResult`
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -158,4 +161,21 @@
   - Name normalization strips suffixes first, then uses as Map key for grouping
   - `detectedBy` is deduplicated (uses Set) while `sources` keeps all original records
   - Hostname-based names (from HTTP detector) need first-segment extraction before suffix stripping
+---
+
+## 2026-03-03 - US-011
+- Implemented init command with analysis mode selection and service mapping prompts in `src/commands/init.ts`
+- Installed `@inquirer/prompts` for interactive CLI prompts
+- `discoverServices(rootDir)` orchestrates all detectors: scans files, runs all 7 detectors, aggregates results
+- `promptAnalysisMode()` uses `select()` to choose between "basic" and "detailed" modes
+- `promptServiceMappings(services)` iterates over discovered services, prompts for local path or "skip"
+- Path validation: resolves relative paths against cwd, checks existence and that it's a directory, re-prompts on failure
+- Exports types: `AnalysisMode`, `ServiceMapping`, `InitResult` for use by downstream stories (US-012, US-013, etc.)
+- Test suite in `src/commands/init.test.ts` (12 tests) covering: discoverServices integration, type structure, path validation logic
+- Files changed: `src/commands/init.ts` (rewritten), `src/commands/init.test.ts` (new), `package.json`, `package-lock.json`
+- **Learnings for future iterations:**
+  - `@inquirer/prompts` exports `select`, `input`, `confirm` as named imports — no need for a default import
+  - Interactive prompt functions can't be easily unit-tested without mocking stdin; test the non-interactive helpers separately
+  - The `discoverServices` function is reusable — the scan command (US-015) can call it directly instead of duplicating detector orchestration
+  - `InitResult` type bundles mode + mappings + services — downstream stories should import and use this
 ---
