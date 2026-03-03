@@ -16,6 +16,8 @@
 - K8s env var service references come in two forms: `http://service-name:port` and `service-name.namespace.svc.cluster.local`
 - OpenAPI spec files are identified by filename convention: `openapi.yml/yaml/json`, `swagger.yml/yaml/json`
 - When processing `$ref` values in OpenAPI specs, strip the fragment (`#/...`) before extracting the file basename
+- MQ detector uses table-driven pattern configs: `{ pattern, role, extractName }[]` — cleaner than per-system functions
+- Extract SQS queue names from URLs (last path segment), SNS topic names from ARNs (last colon segment)
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -111,4 +113,30 @@
   - `$ref` values can contain URI fragments (`#/components/schemas/User`) — must strip fragment before extracting basename with `path.basename`
   - GraphQL clients have different URL field names: Apollo uses `uri`, urql uses `url`, graphql-request takes URL as first constructor arg
   - Swagger 2.x uses `host` field (without protocol), OpenAPI 3.x uses `servers[].url` array (with full URLs)
+---
+
+## 2026-03-03 - US-009
+- Implemented message queue detector in `src/detectors/message-queue.ts`
+- Test suite in `src/detectors/message-queue.test.ts` (14 tests)
+- Detects MQ patterns across multiple systems:
+  - RabbitMQ (amqplib): sendToQueue, publish (exchange), consume
+  - Kafka (kafkajs): producer.send (topic), consumer.subscribe (topic)
+  - Redis pub/sub: publish, subscribe
+  - AWS SQS: SendMessageCommand (publisher), ReceiveMessageCommand (consumer)
+  - AWS SNS: PublishCommand (publisher)
+  - NATS: publish, subscribe (same .publish/.subscribe API as Redis)
+  - BullMQ/Bull: new Queue (publisher), new Worker (consumer)
+  - Python Celery: @app.task decorator, send_task()
+- Extracts queue/topic names as service identifiers
+- Identifies publisher vs consumer role for each queue/topic
+- Extracts queue names from SQS URLs and topic names from SNS ARNs
+- Deduplicates by name+role+source combination
+- Files changed: `src/detectors/message-queue.ts` (new), `src/detectors/message-queue.test.ts` (new)
+- **Learnings for future iterations:**
+  - MQ detector uses a table-driven pattern config approach (array of {pattern, role, extractName}) which is cleaner than separate functions per MQ system
+  - SQS queue names need extraction from full URLs (last path segment)
+  - SNS topic names need extraction from ARNs (last colon-separated segment)
+  - NATS and Redis pub/sub share the same `.publish()` / `.subscribe()` API pattern
+  - BullMQ has separate classes: `Queue` for publishing, `Worker` for consuming
+  - Celery tasks use `@app.task` decorator pattern followed by `def function_name` — requires multiline-capable regex
 ---
