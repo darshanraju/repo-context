@@ -37,6 +37,9 @@
 - `readManifest(rootDir)` reads `.repomesh.json` and returns `Manifest | null`
 - `computeDiff(oldManifest, newManifest)` compares two manifests and returns `ScanDiff` with added/removed/changedEndpoints
 - Scan command reuses existing path mappings from old manifest for services that still exist; new services appear in diff but aren't mapped without user input
+- Doctor command in `src/commands/doctor.ts` exports: `checkServicePath`, `checkEndpointInRepo`, `validateManifest`, `printReport`, `doctorCommand`, `ServiceCheck`, `DoctorReport`
+- `checkEndpointInRepo` does best-effort pattern matching: extracts URL path and searches source files recursively
+- `searchFilesForPattern` helper skips `node_modules`, `.git`, `dist`, etc. and only reads known source file extensions
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -266,4 +269,27 @@
   - `computeDiff` handles both basic and detailed modes — endpoint changes only tracked in detailed mode
   - `buildManifestForDiff` creates a temporary manifest including all discovered services (even unmapped) for accurate diffing
   - The scan command reuses `discoverServices` from init, `buildManifest`/`writeManifest` from manifest, and `writeClaudeMd`/`writeCursorrules` from their respective modules
+---
+
+## 2026-03-03 - US-016
+- Implemented doctor command in `src/commands/doctor.ts`
+- Test suite in `src/commands/doctor.test.ts` (16 tests) covering: checkServicePath, checkEndpointInRepo, validateManifest, printReport
+- `checkServicePath(name, path)` validates that path exists and is a directory
+- `checkEndpointInRepo(repoPath, endpoint)` does best-effort route matching:
+  - Extracts URL path from endpoint
+  - Recursively searches source files in the target repo for matching patterns
+  - Skips non-URL endpoints (env var names) and root paths
+  - Returns true (pass) if repo can't be read (best-effort)
+- `validateManifest(manifest)` runs all checks and returns a `DoctorReport`
+  - In basic mode: only checks paths
+  - In detailed mode: also checks endpoints against target repos
+  - Skips endpoint checks if path validation already failed
+- `printReport(report)` prints health report with OK/FAIL per service
+- `doctorCommand()` reads `.repomesh.json`, validates, prints report, exits with code 0 or 1
+- Reuses `readManifest` from scan command
+- Files changed: `src/commands/doctor.ts` (rewritten), `src/commands/doctor.test.ts` (new)
+- **Learnings for future iterations:**
+  - The `searchFilesForPattern` helper recursively searches source files — could be extracted to a shared util if needed elsewhere
+  - `checkEndpointInRepo` is intentionally lenient: non-URL endpoints pass, unreadable repos pass — this is the "best-effort" requirement
+  - When using `new URL()` to parse endpoints, wrap in try/catch since env var names like `USER_SERVICE_URL` aren't valid URLs
 ---
