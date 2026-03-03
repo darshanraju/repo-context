@@ -33,6 +33,10 @@
 - `.cursorrules` generator in `src/cursorrules.ts` exports: `generateCursorrulesBlock`, `writeCursorrules`
 - `.cursorrules` uses `# repo-mesh:start` / `# repo-mesh:end` markers (hash comments, not HTML)
 - `.cursorrules` content uses `#` prefixed lines for descriptions and `##` for service headings
+- Scan command in `src/commands/scan.ts` exports: `scanCommand`, `readManifest`, `computeDiff`, `hasChanges`, `printDiffReport`, `ScanDiff`
+- `readManifest(rootDir)` reads `.repomesh.json` and returns `Manifest | null`
+- `computeDiff(oldManifest, newManifest)` compares two manifests and returns `ScanDiff` with added/removed/changedEndpoints
+- Scan command reuses existing path mappings from old manifest for services that still exist; new services appear in diff but aren't mapped without user input
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -241,4 +245,25 @@
   - The .cursorrules generator follows the exact same pattern as CLAUDE.md but with `#` comment markers instead of `<!-- -->` HTML comments
   - `generateCursorrulesBlock` and `writeCursorrules` are separate — the scan command (US-015) can call `writeCursorrules` directly with a rebuilt manifest
   - The init command now generates three outputs: `.repomesh.json`, `CLAUDE.md`, and `.cursorrules`
+---
+
+## 2026-03-03 - US-015
+- Implemented scan command in `src/commands/scan.ts`
+- Test suite in `src/commands/scan.test.ts` (18 tests) covering: readManifest, computeDiff, hasChanges, printDiffReport
+- `scanCommand()` reads existing `.repomesh.json`, re-runs `discoverServices()`, computes diff, and prompts to update
+- `readManifest(rootDir)` reads and parses `.repomesh.json`, returns null if missing
+- `computeDiff(oldManifest, newManifest)` detects added/removed services and changed endpoints (detailed mode)
+- `hasChanges(diff)` returns true if any additions, removals, or endpoint changes exist
+- `printDiffReport(diff)` prints a diff-style report with `+`/`-` prefixes
+- If `.repomesh.json` missing, prints error suggesting `npx repo-mesh init`
+- If no changes detected, prints "No changes detected" and exits
+- If changes detected, prompts user with `confirm()` before updating `.repomesh.json`, `CLAUDE.md`, and `.cursorrules`
+- Reuses existing path mappings from old manifest for still-discovered services
+- New services appear in diff but aren't mapped (would need user input via init)
+- Files changed: `src/commands/scan.ts` (rewritten), `src/commands/scan.test.ts` (new)
+- **Learnings for future iterations:**
+  - `readManifest` is reusable — the doctor command (US-016) can use it to read `.repomesh.json`
+  - `computeDiff` handles both basic and detailed modes — endpoint changes only tracked in detailed mode
+  - `buildManifestForDiff` creates a temporary manifest including all discovered services (even unmapped) for accurate diffing
+  - The scan command reuses `discoverServices` from init, `buildManifest`/`writeManifest` from manifest, and `writeClaudeMd`/`writeCursorrules` from their respective modules
 ---
