@@ -12,6 +12,8 @@
 - HTTP detector only takes `scannedFiles` (no rootDir) since it scans file content, not fixed paths
 - Use global regex patterns with `lastIndex = 0` reset when reusing across files
 - When normalizing names from filenames (e.g., `auth_service.proto`), strip suffixes with optional preceding `_` or `-` separator (use `[_-]?Service$/i`), then convert underscores to hyphens
+- For multi-document YAML (k8s manifests), use `parseAllDocuments()` from the `yaml` package instead of `parse()`
+- K8s env var service references come in two forms: `http://service-name:port` and `service-name.namespace.svc.cluster.local`
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -74,4 +76,22 @@
   - The `normalizeServiceName` function converts PascalCase to hyphenated, removes `Service`/`Stub`/`Client` suffixes, and replaces underscores with hyphens
   - Proto files need three types of extraction: service definitions, package names, and import statements
   - gRPC client patterns vary by language — Go uses factory functions (`NewXxxClient`), Python uses Stub classes, JS/TS uses `new` constructor
+---
+
+## 2026-03-03 - US-007
+- Implemented Kubernetes manifest detector in `src/detectors/kubernetes.ts`
+- Test suite in `src/detectors/kubernetes.test.ts` (11 tests)
+- Scans YAML files for K8s resource kinds: Service, Deployment, StatefulSet, DaemonSet
+- Extracts service names from `metadata.name` fields
+- Detects service references in container env var values:
+  - `http://service-name:port` patterns
+  - `service-name.namespace.svc.cluster.local` patterns
+- Handles multi-document YAML files (separated by `---`)
+- Deduplicates by name+source combination
+- Files changed: `src/detectors/kubernetes.ts` (new), `src/detectors/kubernetes.test.ts` (new)
+- **Learnings for future iterations:**
+  - Use `parseAllDocuments()` from the `yaml` package for multi-document YAML (K8s manifests often have multiple resources in one file separated by `---`)
+  - K8s service references in env vars come in two forms: `http://service-name:port` and `service-name.namespace.svc.cluster.local`
+  - The `findContainers()` helper recursively walks the manifest structure to handle nested `spec.template.spec.containers` paths
+  - K8s kinds beyond Service and Deployment (StatefulSet, DaemonSet) also define services worth detecting
 ---
