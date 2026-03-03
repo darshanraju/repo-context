@@ -7,6 +7,10 @@
 - Each detector exports a function returning typed service arrays
 - Use the `yaml` package (already installed) for parsing YAML files
 - docker-compose `depends_on` can be either `string[]` or `Record<string, unknown>` — handle both
+- Tests use `node:test` + `tsx` — run with `npm test`
+- Test files live alongside source as `*.test.ts`
+- HTTP detector only takes `scannedFiles` (no rootDir) since it scans file content, not fixed paths
+- Use global regex patterns with `lastIndex = 0` reset when reusing across files
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -34,4 +38,21 @@
   - The `yaml` package is now available for any YAML parsing needs
   - docker-compose `depends_on` has two formats: array of strings or object with service names as keys
   - Also check for `compose.yml` / `compose.yaml` (newer Docker Compose V2 naming convention)
+---
+
+## 2026-03-03 - US-005
+- Implemented HTTP call detector in `src/detectors/http.ts`
+- Added test infrastructure: `node:test` runner with `tsx` for TypeScript support
+- Comprehensive test suite in `src/detectors/http.test.ts` (12 tests)
+- Detects: fetch(), axios, got, superagent, http/https module, Python requests
+- Extracts URLs from string literals, template literals, and env var constructions
+- Filters out relative/internal URLs (starting with `/`, `./`, `../`)
+- Deduplicates by URL+source combination
+- Files changed: `src/detectors/http.ts` (new), `src/detectors/http.test.ts` (new), `package.json`, `package-lock.json`
+- **Learnings for future iterations:**
+  - Test infrastructure is now set up: `npm test` runs all `*.test.ts` files via `node:test` + `tsx`
+  - HTTP detector takes only `scannedFiles` array (not rootDir) since it only scans file contents
+  - Global regexes in Node.js require `lastIndex = 0` reset between file iterations
+  - Template literal URLs need special handling — regex pattern matches backtick-delimited strings
+  - Env var URL constructions (`process.env.VAR + '/path'` and `${process.env.VAR}/path`) are detected separately from HTTP client calls
 ---
