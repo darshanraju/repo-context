@@ -30,6 +30,9 @@
 - CLAUDE.md generator in `src/claude-md.ts` exports: `generateClaudeBlock`, `writeClaudeMd`
 - `generateClaudeBlock(manifest)` produces the marker-delimited block; `writeClaudeMd(rootDir, manifest)` handles create/append/replace
 - Context file generators (CLAUDE.md, .cursorrules) use marker-based replacement: `indexOf(START_MARKER)` + `indexOf(END_MARKER)` to find and replace existing blocks
+- `.cursorrules` generator in `src/cursorrules.ts` exports: `generateCursorrulesBlock`, `writeCursorrules`
+- `.cursorrules` uses `# repo-mesh:start` / `# repo-mesh:end` markers (hash comments, not HTML)
+- `.cursorrules` content uses `#` prefixed lines for descriptions and `##` for service headings
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -219,4 +222,23 @@
   - The marker-based replacement pattern (indexOf start/end markers, splice content) is reusable for `.cursorrules` (US-014)
   - `generateClaudeBlock` and `writeClaudeMd` are separate — the scan command (US-015) can call `writeClaudeMd` directly with a rebuilt manifest
   - The `DetailedServiceEntry` type from `manifest.ts` needs to be cast when accessing `endpoints`/`sources` since the `Manifest` union type doesn't narrow automatically on property access
+---
+
+## 2026-03-03 - US-014
+- Implemented .cursorrules context block generator in `src/cursorrules.ts`
+- Test suite in `src/cursorrules.test.ts` (15 tests) covering: block generation, marker handling, create/append/replace, basic vs detailed mode, # comment syntax
+- `generateCursorrulesBlock(manifest)` produces a block with `# repo-mesh:start/end` markers
+- Uses `#` comment syntax for descriptions and `##` for service headings (Cursor's rules format)
+- Basic mode: lists service name and path
+- Detailed mode: additionally lists endpoints and source files per service
+- `writeCursorrules(rootDir, manifest)`:
+  - Creates .cursorrules if it doesn't exist
+  - Appends block if .cursorrules exists but has no markers
+  - Replaces existing block if markers already present (no duplication)
+- Integrated into `initCommand()` in `src/commands/init.ts` — .cursorrules is generated after CLAUDE.md
+- Files changed: `src/cursorrules.ts` (new), `src/cursorrules.test.ts` (new), `src/commands/init.ts` (modified)
+- **Learnings for future iterations:**
+  - The .cursorrules generator follows the exact same pattern as CLAUDE.md but with `#` comment markers instead of `<!-- -->` HTML comments
+  - `generateCursorrulesBlock` and `writeCursorrules` are separate — the scan command (US-015) can call `writeCursorrules` directly with a rebuilt manifest
+  - The init command now generates three outputs: `.repomesh.json`, `CLAUDE.md`, and `.cursorrules`
 ---
