@@ -27,6 +27,9 @@
 - `buildManifest(mode, mappings, services)` creates the manifest object; `writeManifest(rootDir, manifest)` writes `.repomesh.json`
 - In detailed mode, endpoints are extracted from HTTP `url`, GraphQL `url`, and env-var `variable` fields on `AggregatedService.sources`
 - In detailed mode, source files are extracted from the `source` field on each `DiscoveredService` in `AggregatedService.sources`
+- CLAUDE.md generator in `src/claude-md.ts` exports: `generateClaudeBlock`, `writeClaudeMd`
+- `generateClaudeBlock(manifest)` produces the marker-delimited block; `writeClaudeMd(rootDir, manifest)` handles create/append/replace
+- Context file generators (CLAUDE.md, .cursorrules) use marker-based replacement: `indexOf(START_MARKER)` + `indexOf(END_MARKER)` to find and replace existing blocks
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -198,4 +201,22 @@
   - Endpoint extraction checks `source.type` and casts to access type-specific fields (`url`, `variable`)
   - The manifest module is independent of `@inquirer/prompts` — it can be tested without mocking stdin
   - `writeManifest` returns the file path for logging convenience
+---
+
+## 2026-03-03 - US-013
+- Implemented CLAUDE.md context block generator in `src/claude-md.ts`
+- Test suite in `src/claude-md.test.ts` (14 tests) covering: block generation, marker handling, create/append/replace, basic vs detailed mode
+- `generateClaudeBlock(manifest)` produces a markdown block with `<!-- repo-mesh:start/end -->` markers
+- Basic mode: lists service name and path only
+- Detailed mode: additionally lists endpoints and source files per service
+- `writeClaudeMd(rootDir, manifest)`:
+  - Creates CLAUDE.md if it doesn't exist
+  - Appends block if CLAUDE.md exists but has no markers
+  - Replaces existing block if markers already present (no duplication)
+- Integrated into `initCommand()` in `src/commands/init.ts` — CLAUDE.md is generated after manifest
+- Files changed: `src/claude-md.ts` (new), `src/claude-md.test.ts` (new), `src/commands/init.ts` (modified)
+- **Learnings for future iterations:**
+  - The marker-based replacement pattern (indexOf start/end markers, splice content) is reusable for `.cursorrules` (US-014)
+  - `generateClaudeBlock` and `writeClaudeMd` are separate — the scan command (US-015) can call `writeClaudeMd` directly with a rebuilt manifest
+  - The `DetailedServiceEntry` type from `manifest.ts` needs to be cast when accessing `endpoints`/`sources` since the `Manifest` union type doesn't narrow automatically on property access
 ---
