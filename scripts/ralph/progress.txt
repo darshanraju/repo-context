@@ -1,3 +1,21 @@
+## Codebase Patterns
+- Project uses ESM (`"type": "module"`) with Node16 module resolution
+- CLI uses `commander` for command parsing with subcommands in `src/commands/`
+- Use `createRequire(import.meta.url)` to import JSON files (package.json) in ESM
+- TypeScript strict mode is enabled; build output goes to `dist/`
+- Check no-args behavior before `program.parse()` to avoid double help output from commander
+
 # Ralph Progress Log
 Started: Tue Mar  3 04:45:20 PST 2026
+---
+
+## 2026-03-03 - US-001
+- Set up project scaffolding: package.json (name: repo-mesh, bin: dist/index.js), tsconfig.json (strict mode, ES2022/Node16)
+- Created CLI entry point with commander: init, scan, doctor subcommands
+- Added .gitignore for node_modules/dist
+- Files changed: package.json, tsconfig.json, .gitignore, src/index.ts, src/commands/init.ts, src/commands/scan.ts, src/commands/doctor.ts
+- **Learnings for future iterations:**
+  - Commander with subcommands will show help by default on unknown commands, but NOT on no arguments — need explicit check before `program.parse()`
+  - Using `createRequire` for package.json import avoids TypeScript `resolveJsonModule` issues with Node16 module resolution
+  - Dependencies: commander ^13.0.0
 ---
