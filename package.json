@@ -1,0 +1,29 @@
+{
+  "name": "repo-mesh",
+  "version": "0.1.0",
+  "description": "Zero-config CLI tool that gives AI coding agents cross-repository awareness in multi-service architectures",
+  "type": "module",
+  "bin": {
+    "repo-mesh": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "cli",
+    "ai",
+    "multi-repo",
+    "service-mesh",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "commander": "^13.0.0"
+  }
+}
