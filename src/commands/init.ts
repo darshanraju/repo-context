@@ -11,6 +11,7 @@ import { detectGrpcServices } from "../detectors/grpc.js";
 import { detectKubernetesServices } from "../detectors/kubernetes.js";
 import { detectGraphqlOpenapiServices } from "../detectors/graphql-openapi.js";
 import { detectMessageQueueServices } from "../detectors/message-queue.js";
+import { buildManifest, writeManifest } from "../manifest.js";
 
 export type AnalysisMode = "basic" | "detailed";
 
@@ -145,4 +146,8 @@ export async function initCommand(): Promise<void> {
   for (const mapping of mappings) {
     console.log(`  - ${mapping.name} -> ${mapping.path}`);
   }
+
+  const manifest = buildManifest(mode, mappings, services);
+  const manifestPath = writeManifest(rootDir, manifest);
+  console.log(`\nManifest written to ${manifestPath}`);
 }
