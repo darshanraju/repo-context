@@ -4,6 +4,8 @@
 - Use `createRequire(import.meta.url)` to import JSON files (package.json) in ESM
 - TypeScript strict mode is enabled; build output goes to `dist/`
 - Check no-args behavior before `program.parse()` to avoid double help output from commander
+- Use `globby` with `gitignore: true` for file scanning — it uses fast-glob under the hood and natively supports .gitignore
+- Scanner module is at `src/scanner.ts`, exports `scanFiles(rootDir)` returning absolute paths
 
 # Ralph Progress Log
 Started: Tue Mar  3 04:45:20 PST 2026
@@ -18,4 +20,17 @@ Started: Tue Mar  3 04:45:20 PST 2026
   - Commander with subcommands will show help by default on unknown commands, but NOT on no arguments — need explicit check before `program.parse()`
   - Using `createRequire` for package.json import avoids TypeScript `resolveJsonModule` issues with Node16 module resolution
   - Dependencies: commander ^13.0.0
+---
+
+## 2026-03-03 - US-002
+- Implemented file scanner module at `src/scanner.ts`
+- Uses `globby` with `gitignore: true` for native .gitignore support
+- Skips common non-source directories: node_modules, .git, dist, build, vendor, .next, .nuxt, .output, coverage, __pycache__, .venv, venv, .tox, target, bin, obj
+- Returns sorted array of absolute file paths
+- Files changed: src/scanner.ts, package.json, package-lock.json
+- **Learnings for future iterations:**
+  - `globby` v16 is ESM-only and works well with this project's ESM setup
+  - `globby`'s `gitignore: true` option automatically reads .gitignore files from the cwd downward and respects parent .gitignore in git repos
+  - `fast-glob` alone does NOT support .gitignore — need `globby` wrapper or manual parsing
+  - Dependencies added: globby ^16.1.1
 ---
