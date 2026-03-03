@@ -1,0 +1,260 @@
+{
+  "project": "repo-mesh",
+  "branchName": "ralph/repo-mesh",
+  "description": "Zero-config CLI tool that gives AI coding agents cross-repository awareness in multi-service architectures via static analysis and context file generation",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Set up project scaffolding and CLI entry point",
+      "description": "As a developer, I want the repo-mesh npm package set up with TypeScript, a CLI entry point, and the three subcommands (init, scan, doctor) wired up so that `npx repo-mesh --help` works.",
+      "acceptanceCriteria": [
+        "package.json has name 'repo-mesh' with bin field pointing to dist/index.js",
+        "TypeScript configured with strict mode and build script",
+        "CLI uses commander with three subcommands: init, scan, doctor",
+        "Running `npx repo-mesh --help` prints usage info listing all commands with short descriptions",
+        "Running `npx repo-mesh --version` prints the version from package.json",
+        "Running with no arguments prints help",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Implement file scanner with gitignore support",
+      "description": "As a developer, I need a core file scanning module that recursively finds source files in the project directory while respecting .gitignore and skipping node_modules, .git, etc.",
+      "acceptanceCriteria": [
+        "Exports a scanFiles(rootDir) function that returns an array of file paths",
+        "Respects .gitignore patterns using fast-glob or globby",
+        "Skips node_modules, .git, dist, build, vendor, and other common non-source directories",
+        "Returns absolute file paths",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Implement environment variable detector",
+      "description": "As a developer, I want repo-mesh to detect environment variables that follow common service URL naming patterns like *_SERVICE_URL, *_API_BASE, etc.",
+      "acceptanceCriteria": [
+        "Scans .env, .env.example, .env.local, docker-compose.yml, and source files for env var references",
+        "Detects patterns: *_SERVICE_URL, *_API_BASE, *_API_URL, *_BASE_URL, *_ENDPOINT, *_HOST",
+        "Extracts the service name from the variable name (e.g., USER_SERVICE_URL -> 'user')",
+        "Returns array of discovered services with type 'env-var' and the source variable name",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Implement docker-compose detector",
+      "description": "As a developer, I want repo-mesh to detect service dependencies defined in docker-compose files.",
+      "acceptanceCriteria": [
+        "Parses docker-compose.yml and docker-compose.yaml files using the yaml package",
+        "Extracts service names from the services: block",
+        "Detects depends_on relationships to identify which services the current project calls",
+        "Returns array of discovered services with type 'docker-compose'",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Implement HTTP call detector",
+      "description": "As a developer, I want repo-mesh to detect HTTP calls to external services in source code regardless of language or HTTP library.",
+      "acceptanceCriteria": [
+        "Detects fetch(), axios, got, superagent, http.get/post/put/delete, requests.get/post (Python), and similar common HTTP client patterns",
+        "Extracts the base URL or path pattern from string literals and template literals",
+        "Detects URL construction from environment variables (e.g., process.env.USER_SERVICE_URL + '/api/users')",
+        "Does not flag internal/relative URLs (e.g., /api/local-endpoint)",
+        "Returns array of discovered services with type 'http' and the detected URL/endpoint",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Implement gRPC and protobuf detector",
+      "description": "As a developer, I want repo-mesh to detect gRPC service dependencies from proto file imports and client instantiations.",
+      "acceptanceCriteria": [
+        "Scans for .proto files and import statements within them",
+        "Detects gRPC client instantiations in source code (e.g., new UserServiceClient())",
+        "Extracts service names from proto package names or service definitions",
+        "Returns array of discovered services with type 'grpc'",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Implement Kubernetes manifest detector",
+      "description": "As a developer, I want repo-mesh to detect service dependencies from Kubernetes manifests.",
+      "acceptanceCriteria": [
+        "Scans for k8s/, kubernetes/, deploy/ directories and YAML files with kind: Service or kind: Deployment",
+        "Extracts service names from metadata.name fields",
+        "Detects service references in environment variable definitions within pod specs",
+        "Returns array of discovered services with type 'kubernetes'",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Implement GraphQL and OpenAPI detector",
+      "description": "As a developer, I want repo-mesh to detect GraphQL endpoint usage and OpenAPI spec references.",
+      "acceptanceCriteria": [
+        "Detects GraphQL client usage (Apollo, urql, graphql-request) and extracts endpoint URLs",
+        "Scans for OpenAPI/Swagger spec files (openapi.yml, swagger.json, etc.) and extracts referenced service URLs",
+        "Detects $ref references to external specs",
+        "Returns array of discovered services with type 'graphql' or 'openapi'",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Implement message queue detector",
+      "description": "As a developer, I want repo-mesh to detect message queue publishers and consumers.",
+      "acceptanceCriteria": [
+        "Detects common MQ patterns: RabbitMQ (amqplib), Kafka (kafkajs), Redis pub/sub, AWS SQS/SNS, NATS",
+        "Extracts queue/topic names as service identifiers",
+        "Identifies whether the current code is a publisher or consumer for each queue/topic",
+        "Returns array of discovered services with type 'message-queue'",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Implement service aggregator and deduplication",
+      "description": "As a developer, I need a module that runs all detectors, aggregates results, and deduplicates discovered services into a unified list.",
+      "acceptanceCriteria": [
+        "Runs all detector modules (env-var, docker-compose, http, grpc, kubernetes, graphql/openapi, message-queue) against scanned files",
+        "Deduplicates services by normalized name (e.g., 'user-service' from docker-compose and 'user' from USER_SERVICE_URL are merged)",
+        "Each deduplicated service tracks all source types it was discovered from",
+        "Returns a sorted array of unique services with their discovery metadata",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Implement init command — analysis mode selection and service mapping prompts",
+      "description": "As a developer, I want the init command to prompt me to choose basic vs detailed mode and then interactively map each discovered service to a local directory.",
+      "acceptanceCriteria": [
+        "After discovery, prompts for analysis mode: Basic (service names and paths) or Detailed (also tracks endpoints)",
+        "For each discovered service, prompts: 'Where is [service-name] located locally? (path or skip)'",
+        "Accepts absolute or relative paths",
+        "Validates that provided path exists and is a directory; re-prompts on invalid path",
+        "Allows skipping a service (it won't appear in the manifest)",
+        "Uses @inquirer/prompts for all interactive prompts",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Generate .repomesh.json manifest",
+      "description": "As a developer, I want a .repomesh.json manifest written to the project root after mapping services.",
+      "acceptanceCriteria": [
+        "After mapping, writes .repomesh.json to the project root",
+        "In basic mode contains: { mode: 'basic', services: { 'service-name': { path: '/absolute/path' } } }",
+        "In detailed mode additionally contains per-service endpoints array and sources array listing files where calls originate",
+        "Paths are stored as absolute paths",
+        "File is valid JSON and pretty-printed with 2-space indentation",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Generate CLAUDE.md context block",
+      "description": "As a developer using Claude Code, I want repo-mesh to generate a CLAUDE.md block with service instructions.",
+      "acceptanceCriteria": [
+        "Creates or appends to CLAUDE.md in the project root",
+        "If CLAUDE.md already exists, appends a block between <!-- repo-mesh:start --> and <!-- repo-mesh:end --> markers",
+        "If markers already exist, replaces the block (not duplicated)",
+        "Block contains structured instructions per service telling the agent where the implementation lives",
+        "In basic mode, instructions reference the service path without specific endpoints",
+        "In detailed mode, instructions reference specific endpoints and source files",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Generate .cursorrules context block",
+      "description": "As a developer using Cursor, I want repo-mesh to generate .cursorrules additions with service instructions.",
+      "acceptanceCriteria": [
+        "Creates or appends to .cursorrules in the project root",
+        "Uses # repo-mesh:start / # repo-mesh:end comment markers to delimit the block",
+        "If markers already exist, replaces the block (not duplicated)",
+        "Content follows same structure as CLAUDE.md block but formatted for Cursor's rules format",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Implement scan command",
+      "description": "As a developer, I want to run `npx repo-mesh scan` to detect new, removed, or changed service dependencies since the last scan.",
+      "acceptanceCriteria": [
+        "Re-analyzes the codebase using the same mode stored in .repomesh.json",
+        "Prints a diff-style report: added services, removed services, changed endpoints (detailed mode only)",
+        "If changes exist, prompts user to confirm before updating",
+        "If user confirms, updates .repomesh.json, CLAUDE.md, and .cursorrules",
+        "If user declines, exits without changes",
+        "If no changes detected, prints 'No changes detected' and exits",
+        "If .repomesh.json doesn't exist, prints error suggesting npx repo-mesh init",
+        "Typecheck passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Implement doctor command",
+      "description": "As a developer, I want to run `npx repo-mesh doctor` to validate that all mapped paths still exist and endpoints are valid.",
+      "acceptanceCriteria": [
+        "Reads .repomesh.json and validates each entry",
+        "Checks that every mapped local path exists and is a directory",
+        "In detailed mode, checks that endpoints have corresponding route definitions in target repos (best-effort pattern matching)",
+        "Prints health report with pass/fail per service (e.g., 'user-service: OK', 'payments: FAIL — path does not exist')",
+        "Exits with code 0 if all checks pass, code 1 if any fail",
+        "If .repomesh.json doesn't exist, prints error suggesting npx repo-mesh init",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
