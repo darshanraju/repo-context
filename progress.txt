@@ -23,6 +23,10 @@
 - Use `@inquirer/prompts` for interactive prompts (`select`, `input`, `confirm`)
 - `discoverServices(rootDir)` in `src/commands/init.ts` runs all detectors and returns `AggregatedService[]`
 - Init command exports: `discoverServices`, `promptAnalysisMode`, `promptServiceMappings`, `AnalysisMode`, `ServiceMapping`, `InitResult`
+- Manifest generator in `src/manifest.ts` exports: `buildManifest`, `writeManifest`, `Manifest`, `BasicManifest`, `DetailedManifest`
+- `buildManifest(mode, mappings, services)` creates the manifest object; `writeManifest(rootDir, manifest)` writes `.repomesh.json`
+- In detailed mode, endpoints are extracted from HTTP `url`, GraphQL `url`, and env-var `variable` fields on `AggregatedService.sources`
+- In detailed mode, source files are extracted from the `source` field on each `DiscoveredService` in `AggregatedService.sources`
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -178,4 +182,20 @@
   - Interactive prompt functions can't be easily unit-tested without mocking stdin; test the non-interactive helpers separately
   - The `discoverServices` function is reusable — the scan command (US-015) can call it directly instead of duplicating detector orchestration
   - `InitResult` type bundles mode + mappings + services — downstream stories should import and use this
+---
+
+## 2026-03-03 - US-012
+- Implemented .repomesh.json manifest generator in `src/manifest.ts`
+- Test suite in `src/manifest.test.ts` (13 tests) covering: basic mode, detailed mode, endpoints/sources extraction, deduplication, file writing, indentation, overwrites
+- `buildManifest(mode, mappings, services)` creates the manifest object from init results
+- Basic mode: `{ mode: 'basic', services: { 'name': { path: '/abs/path' } } }`
+- Detailed mode adds `endpoints[]` (from HTTP urls, GraphQL urls, env-var variable names) and `sources[]` (file paths where service refs originate)
+- `writeManifest(rootDir, manifest)` writes `.repomesh.json` with 2-space JSON indentation
+- Integrated into `initCommand()` in `src/commands/init.ts` — manifest is generated after service mapping
+- Files changed: `src/manifest.ts` (new), `src/manifest.test.ts` (new), `src/commands/init.ts` (modified)
+- **Learnings for future iterations:**
+  - `buildManifest` and `writeManifest` are separate — downstream stories (US-015 scan) can reuse `buildManifest` + `writeManifest` independently
+  - Endpoint extraction checks `source.type` and casts to access type-specific fields (`url`, `variable`)
+  - The manifest module is independent of `@inquirer/prompts` — it can be tested without mocking stdin
+  - `writeManifest` returns the file path for logging convenience
 ---
