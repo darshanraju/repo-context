@@ -11,6 +11,7 @@
 - Test files live alongside source as `*.test.ts`
 - HTTP detector only takes `scannedFiles` (no rootDir) since it scans file content, not fixed paths
 - Use global regex patterns with `lastIndex = 0` reset when reusing across files
+- When normalizing names from filenames (e.g., `auth_service.proto`), strip suffixes with optional preceding `_` or `-` separator (use `[_-]?Service$/i`), then convert underscores to hyphens
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -55,4 +56,22 @@
   - Global regexes in Node.js require `lastIndex = 0` reset between file iterations
   - Template literal URLs need special handling — regex pattern matches backtick-delimited strings
   - Env var URL constructions (`process.env.VAR + '/path'` and `${process.env.VAR}/path`) are detected separately from HTTP client calls
+---
+
+## 2026-03-03 - US-006
+- Implemented gRPC/protobuf detector in `src/detectors/grpc.ts`
+- Test suite in `src/detectors/grpc.test.ts` (11 tests)
+- Scans .proto files for: service definitions, package names, import statements
+- Scans source files for gRPC client instantiations across languages:
+  - JS/TS: `new XxxServiceClient()`, `new XxxClient()`
+  - Python: `XxxServiceStub()`
+  - Go: `pb.NewXxxServiceClient()`, `pb.NewXxxClient()`
+- Normalizes PascalCase and underscore-separated names to lowercase-hyphenated
+- Deduplicates by name+source combination
+- Files changed: `src/detectors/grpc.ts` (new), `src/detectors/grpc.test.ts` (new)
+- **Learnings for future iterations:**
+  - When normalizing names from filenames (e.g., `auth_service.proto`), need to strip suffixes with optional preceding `_` or `-` separator
+  - The `normalizeServiceName` function converts PascalCase to hyphenated, removes `Service`/`Stub`/`Client` suffixes, and replaces underscores with hyphens
+  - Proto files need three types of extraction: service definitions, package names, and import statements
+  - gRPC client patterns vary by language — Go uses factory functions (`NewXxxClient`), Python uses Stub classes, JS/TS uses `new` constructor
 ---
