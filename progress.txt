@@ -14,6 +14,8 @@
 - When normalizing names from filenames (e.g., `auth_service.proto`), strip suffixes with optional preceding `_` or `-` separator (use `[_-]?Service$/i`), then convert underscores to hyphens
 - For multi-document YAML (k8s manifests), use `parseAllDocuments()` from the `yaml` package instead of `parse()`
 - K8s env var service references come in two forms: `http://service-name:port` and `service-name.namespace.svc.cluster.local`
+- OpenAPI spec files are identified by filename convention: `openapi.yml/yaml/json`, `swagger.yml/yaml/json`
+- When processing `$ref` values in OpenAPI specs, strip the fragment (`#/...`) before extracting the file basename
 
 ## 2026-03-03 - US-003
 - Implemented environment variable detector in `src/detectors/env-var.ts`
@@ -94,4 +96,19 @@
   - K8s service references in env vars come in two forms: `http://service-name:port` and `service-name.namespace.svc.cluster.local`
   - The `findContainers()` helper recursively walks the manifest structure to handle nested `spec.template.spec.containers` paths
   - K8s kinds beyond Service and Deployment (StatefulSet, DaemonSet) also define services worth detecting
+---
+
+## 2026-03-03 - US-008
+- Implemented GraphQL and OpenAPI detector in `src/detectors/graphql-openapi.ts`
+- Test suite in `src/detectors/graphql-openapi.test.ts` (15 tests)
+- GraphQL detection: Apollo Client (uri), createHttpLink, HttpLink, urql createClient/Client, graphql-request GraphQLClient, generic request/graphql calls
+- OpenAPI detection: scans recognized filenames (openapi.yml/yaml/json, swagger.yml/yaml/json)
+- Extracts from OpenAPI specs: info.title, servers[].url (3.x), host (2.x), external $ref references
+- External $ref handling: URL-based refs extract hostname, file-based refs extract basename as service name
+- Files changed: `src/detectors/graphql-openapi.ts` (new), `src/detectors/graphql-openapi.test.ts` (new)
+- **Learnings for future iterations:**
+  - OpenAPI spec files are identified by filename convention, not by parsing all YAML files for `openapi:` field
+  - `$ref` values can contain URI fragments (`#/components/schemas/User`) — must strip fragment before extracting basename with `path.basename`
+  - GraphQL clients have different URL field names: Apollo uses `uri`, urql uses `url`, graphql-request takes URL as first constructor arg
+  - Swagger 2.x uses `host` field (without protocol), OpenAPI 3.x uses `servers[].url` array (with full URLs)
 ---
