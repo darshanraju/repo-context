@@ -24,6 +24,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "commander": "^13.0.0"
+    "commander": "^13.0.0",
+    "globby": "^16.1.1"
   }
 }
