@@ -26,6 +26,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "@inquirer/prompts": "^8.3.0",
     "commander": "^13.0.0",
     "globby": "^16.1.1",
     "yaml": "^2.8.2"
