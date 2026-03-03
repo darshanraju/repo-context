@@ -13,6 +13,7 @@ import { detectGraphqlOpenapiServices } from "../detectors/graphql-openapi.js";
 import { detectMessageQueueServices } from "../detectors/message-queue.js";
 import { buildManifest, writeManifest } from "../manifest.js";
 import { writeClaudeMd } from "../claude-md.js";
+import { writeCursorrules } from "../cursorrules.js";
 
 export type AnalysisMode = "basic" | "detailed";
 
@@ -154,4 +155,7 @@ export async function initCommand(): Promise<void> {
 
   const claudeMdPath = writeClaudeMd(rootDir, manifest);
   console.log(`CLAUDE.md updated at ${claudeMdPath}`);
+
+  const cursorrulesPath = writeCursorrules(rootDir, manifest);
+  console.log(`.cursorrules updated at ${cursorrulesPath}`);
 }
