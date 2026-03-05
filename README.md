@@ -18,20 +18,21 @@ npx repo-mesh init
 2. **Asks** you to map each discovered service to its local directory
 3. **Generates** context files so your AI agent knows where everything lives
 
-It creates three files:
+It creates four files:
 
 | File | Purpose |
 |------|---------|
 | `.repomesh.json` | Service manifest with paths and endpoints |
 | `CLAUDE.md` | Context block for Claude Code |
 | `.cursorrules` | Context block for Cursor |
+| `.claude/skills/cross-repo-context.md` | Skill that teaches Claude how to navigate linked repos |
 
 ## Commands
 
 ```bash
-npx repo-mesh init     # Discover services and set up mappings
+npx repo-mesh init     # Discover services, set up mappings, install skill
 npx repo-mesh scan     # Re-scan for changes since last init
-npx repo-mesh doctor   # Validate that all mapped paths still exist
+npx repo-mesh doctor   # Validate paths and check for CLAUDE.md in targets
 ```
 
 ## What it detects
@@ -75,6 +76,24 @@ Where is notifications located? skip
 ```
 
 Now your AI agent knows that when it sees a call to `user-service`, the implementation lives at `~/repos/user-service`.
+
+## Cross-repo context
+
+repo-mesh checks whether each linked repo has a `CLAUDE.md` file. When it does, the generated context includes a direct pointer:
+
+```markdown
+### user-service
+- **Path:** `/repos/user-service`
+- **Context file:** `/repos/user-service/CLAUDE.md`
+```
+
+It also installs a Claude Code skill (`.claude/skills/cross-repo-context.md`) that teaches your AI agent to:
+
+1. Read `.repomesh.json` to find service paths
+2. Read the target repo's `CLAUDE.md` for high-level context
+3. Explore target source files when deeper detail is needed
+
+The `doctor` command warns when a linked repo is missing a `CLAUDE.md`, and `scan` detects when one is added or removed.
 
 ## License
 

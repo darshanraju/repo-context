@@ -1,6 +1,6 @@
 {
   "name": "repo-mesh",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-config CLI tool that gives AI coding agents cross-repository awareness in multi-service architectures",
   "type": "module",
   "bin": {
