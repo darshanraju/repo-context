@@ -14,6 +14,7 @@ import { detectMessageQueueServices } from "../detectors/message-queue.js";
 import { buildManifest, writeManifest } from "../manifest.js";
 import { writeClaudeMd } from "../claude-md.js";
 import { writeCursorrules } from "../cursorrules.js";
+import { writeSkill } from "../skill.js";
 
 export type AnalysisMode = "basic" | "detailed";
 
@@ -159,4 +160,7 @@ export async function initCommand(): Promise<void> {
 
   const cursorrulesPath = writeCursorrules(rootDir, manifest);
   console.log(`.cursorrules updated at ${cursorrulesPath}`);
+
+  const skillPath = writeSkill(rootDir);
+  console.log(`Skill installed at ${skillPath}`);
 }

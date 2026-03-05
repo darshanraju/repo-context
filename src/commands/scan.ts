@@ -7,6 +7,7 @@ import { buildManifest, writeManifest } from "../manifest.js";
 import type { Manifest, DetailedServiceEntry } from "../manifest.js";
 import { writeClaudeMd } from "../claude-md.js";
 import { writeCursorrules } from "../cursorrules.js";
+import { writeSkill } from "../skill.js";
 
 export interface ScanDiff {
   added: string[];
@@ -214,6 +215,9 @@ export async function scanCommand(): Promise<void> {
 
   const cursorrulesPath = writeCursorrules(rootDir, newManifest);
   console.log(`.cursorrules updated at ${cursorrulesPath}`);
+
+  const skillPath = writeSkill(rootDir);
+  console.log(`Skill updated at ${skillPath}`);
 }
 
 /**
