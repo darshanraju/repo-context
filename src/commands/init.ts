@@ -144,12 +144,13 @@ export async function initCommand(): Promise<void> {
     return;
   }
 
-  console.log(`\nMapped ${mappings.length} service(s) in ${mode} mode.`);
-  for (const mapping of mappings) {
-    console.log(`  - ${mapping.name} -> ${mapping.path}`);
-  }
-
   const manifest = buildManifest(mode, mappings, services);
+
+  console.log(`\nMapped ${mappings.length} service(s) in ${mode} mode.`);
+  for (const [name, entry] of Object.entries(manifest.services)) {
+    const claudeStatus = entry.hasClaudeMd ? "(has CLAUDE.md)" : "(no CLAUDE.md)";
+    console.log(`  - ${name} -> ${entry.path} ${claudeStatus}`);
+  }
   const manifestPath = writeManifest(rootDir, manifest);
   console.log(`\nManifest written to ${manifestPath}`);
 
