@@ -12,6 +12,7 @@ export interface ScanDiff {
   added: string[];
   removed: string[];
   changedEndpoints: Map<string, { added: string[]; removed: string[] }>;
+  claudeMdChanged: Map<string, { from: boolean; to: boolean }>;
 }
 
 /**
@@ -76,14 +77,27 @@ export function computeDiff(
     }
   }
 
-  return { added, removed, changedEndpoints };
+  // Check CLAUDE.md status changes
+  const claudeMdChanged = new Map<string, { from: boolean; to: boolean }>();
+  for (const name of newNames) {
+    if (!oldNames.has(name)) continue;
+    const oldEntry = oldManifest.services[name];
+    const newEntry = newManifest.services[name];
+    const oldHas = "hasClaudeMd" in oldEntry ? oldEntry.hasClaudeMd : false;
+    const newHas = "hasClaudeMd" in newEntry ? newEntry.hasClaudeMd : false;
+    if (oldHas !== newHas) {
+      claudeMdChanged.set(name, { from: oldHas, to: newHas });
+    }
+  }
+
+  return { added, removed, changedEndpoints, claudeMdChanged };
 }
 
 /**
  * Check if there are any changes in the diff.
  */
 export function hasChanges(diff: ScanDiff): boolean {
-  return diff.added.length > 0 || diff.removed.length > 0 || diff.changedEndpoints.size > 0;
+  return diff.added.length > 0 || diff.removed.length > 0 || diff.changedEndpoints.size > 0 || diff.claudeMdChanged.size > 0;
 }
 
 /**
@@ -113,6 +127,17 @@ export function printDiffReport(diff: ScanDiff): void {
       }
       for (const endpoint of changes.removed) {
         console.log(`    - ${endpoint}`);
+      }
+    }
+  }
+
+  if (diff.claudeMdChanged.size > 0) {
+    console.log("\nCLAUDE.md changes:");
+    for (const [name, change] of diff.claudeMdChanged) {
+      if (change.to) {
+        console.log(`  ~ ${name}: CLAUDE.md added`);
+      } else {
+        console.log(`  ~ ${name}: CLAUDE.md removed`);
       }
     }
   }
