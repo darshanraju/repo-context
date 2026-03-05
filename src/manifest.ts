@@ -5,10 +5,12 @@ import type { AggregatedService } from "./aggregator.js";
 
 export interface BasicServiceEntry {
   path: string;
+  hasClaudeMd: boolean;
 }
 
 export interface DetailedServiceEntry {
   path: string;
+  hasClaudeMd: boolean;
   endpoints: string[];
   sources: string[];
 }
@@ -73,7 +75,8 @@ export function buildManifest(
   if (mode === "basic") {
     const serviceEntries: Record<string, BasicServiceEntry> = {};
     for (const mapping of mappings) {
-      serviceEntries[mapping.name] = { path: mapping.path };
+      const hasClaudeMd = fs.existsSync(path.join(mapping.path, "CLAUDE.md"));
+      serviceEntries[mapping.name] = { path: mapping.path, hasClaudeMd };
     }
     return { mode: "basic", services: serviceEntries };
   }
@@ -87,6 +90,7 @@ export function buildManifest(
 
     serviceEntries[mapping.name] = {
       path: mapping.path,
+      hasClaudeMd: fs.existsSync(path.join(mapping.path, "CLAUDE.md")),
       endpoints,
       sources,
     };

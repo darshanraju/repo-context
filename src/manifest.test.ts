@@ -23,8 +23,8 @@ describe("buildManifest", () => {
 
     assert.equal(manifest.mode, "basic");
     assert.deepEqual(manifest.services, {
-      auth: { path: "/repos/auth-service" },
-      payments: { path: "/repos/payments" },
+      auth: { path: "/repos/auth-service", hasClaudeMd: false },
+      payments: { path: "/repos/payments", hasClaudeMd: false },
     });
   });
 
@@ -136,6 +136,59 @@ describe("buildManifest", () => {
   it("returns empty services object when no mappings provided", () => {
     const manifest = buildManifest("basic", [], []);
     assert.deepEqual(manifest.services, {});
+  });
+
+  it("sets hasClaudeMd to true when target repo has CLAUDE.md", () => {
+    const targetDir = createTempDir();
+    fs.writeFileSync(path.join(targetDir, "CLAUDE.md"), "# Context", "utf-8");
+
+    const mappings: ServiceMapping[] = [
+      { name: "auth", path: targetDir },
+    ];
+    const services: AggregatedService[] = [];
+
+    const manifest = buildManifest("basic", mappings, services);
+
+    assert.equal(manifest.services.auth.hasClaudeMd, true);
+    fs.rmSync(targetDir, { recursive: true, force: true });
+  });
+
+  it("sets hasClaudeMd to false when target repo lacks CLAUDE.md", () => {
+    const targetDir = createTempDir();
+
+    const mappings: ServiceMapping[] = [
+      { name: "auth", path: targetDir },
+    ];
+    const services: AggregatedService[] = [];
+
+    const manifest = buildManifest("basic", mappings, services);
+
+    assert.equal(manifest.services.auth.hasClaudeMd, false);
+    fs.rmSync(targetDir, { recursive: true, force: true });
+  });
+
+  it("sets hasClaudeMd in detailed mode", () => {
+    const targetDir = createTempDir();
+    fs.writeFileSync(path.join(targetDir, "CLAUDE.md"), "# Context", "utf-8");
+
+    const mappings: ServiceMapping[] = [
+      { name: "user", path: targetDir },
+    ];
+    const services: AggregatedService[] = [
+      {
+        name: "user",
+        detectedBy: ["http"],
+        sources: [
+          { name: "user", type: "http" as const, url: "https://user.example.com/api", source: "/app/client.ts" },
+        ],
+      },
+    ];
+
+    const manifest = buildManifest("detailed", mappings, services);
+
+    const entry = manifest.services["user"] as { path: string; hasClaudeMd: boolean; endpoints: string[]; sources: string[] };
+    assert.equal(entry.hasClaudeMd, true);
+    fs.rmSync(targetDir, { recursive: true, force: true });
   });
 });
 
