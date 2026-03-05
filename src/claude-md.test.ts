@@ -107,6 +107,56 @@ describe("generateClaudeBlock", () => {
     assert.ok(block.includes("/app/api.ts"));
   });
 
+  it("includes context file line when hasClaudeMd is true in basic mode", () => {
+    const manifest: Manifest = {
+      mode: "basic",
+      services: {
+        auth: { path: "/repos/auth-service", hasClaudeMd: true },
+      },
+    };
+
+    const block = generateClaudeBlock(manifest);
+
+    assert.ok(block.includes("**Context file:**"));
+    assert.ok(block.includes("`/repos/auth-service/CLAUDE.md`"));
+  });
+
+  it("does not include context file line when hasClaudeMd is false", () => {
+    const manifest: Manifest = {
+      mode: "basic",
+      services: {
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
+      },
+    };
+
+    const block = generateClaudeBlock(manifest);
+
+    assert.ok(!block.includes("Context file"));
+  });
+
+  it("includes context file line in detailed mode when hasClaudeMd is true", () => {
+    const manifest: Manifest = {
+      mode: "detailed",
+      services: {
+        user: {
+          path: "/repos/user-service",
+          hasClaudeMd: true,
+          endpoints: ["https://user.example.com/api"],
+          sources: ["/app/client.ts"],
+        },
+      },
+    };
+
+    const block = generateClaudeBlock(manifest);
+
+    assert.ok(block.includes("**Context file:**"));
+    assert.ok(block.includes("`/repos/user-service/CLAUDE.md`"));
+    // Context file should appear before endpoints
+    const contextIdx = block.indexOf("Context file");
+    const endpointsIdx = block.indexOf("Endpoints");
+    assert.ok(contextIdx < endpointsIdx);
+  });
+
   it("returns empty-ish block when no services", () => {
     const manifest: Manifest = {
       mode: "basic",
