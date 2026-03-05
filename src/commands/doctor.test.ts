@@ -32,6 +32,7 @@ describe("checkServicePath", () => {
     assert.equal(result.status, "ok");
     assert.equal(result.name, "auth");
     assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.warnings, []);
   });
 
   it("returns fail when path does not exist", () => {
@@ -39,6 +40,7 @@ describe("checkServicePath", () => {
     assert.equal(result.status, "fail");
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes("path does not exist"));
+    assert.deepEqual(result.warnings, []);
   });
 
   it("returns fail when path is a file, not a directory", () => {
@@ -49,6 +51,7 @@ describe("checkServicePath", () => {
     assert.equal(result.status, "fail");
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes("path is not a directory"));
+    assert.deepEqual(result.warnings, []);
   });
 
   it("returns fail when path is empty", () => {
@@ -56,6 +59,7 @@ describe("checkServicePath", () => {
     assert.equal(result.status, "fail");
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes("path is empty"));
+    assert.deepEqual(result.warnings, []);
   });
 });
 
@@ -147,8 +151,8 @@ describe("validateManifest", () => {
     const manifest: BasicManifest = {
       mode: "basic",
       services: {
-        auth: { path: tempDir },
-        user: { path: tempDir2 },
+        auth: { path: tempDir, hasClaudeMd: false },
+        user: { path: tempDir2, hasClaudeMd: false },
       },
     };
 
@@ -156,14 +160,19 @@ describe("validateManifest", () => {
     assert.equal(report.allPassed, true);
     assert.equal(report.checks.length, 2);
     assert.ok(report.checks.every((c) => c.status === "ok"));
+    // No CLAUDE.md in temp dirs, so each should have a warning
+    for (const check of report.checks) {
+      assert.ok(check.warnings.length > 0);
+      assert.ok(check.warnings[0].includes("no CLAUDE.md"));
+    }
   });
 
   it("detects invalid paths in basic manifest", () => {
     const manifest: BasicManifest = {
       mode: "basic",
       services: {
-        auth: { path: tempDir },
-        payments: { path: "/nonexistent/path" },
+        auth: { path: tempDir, hasClaudeMd: false },
+        payments: { path: "/nonexistent/path", hasClaudeMd: false },
       },
     };
 
@@ -190,6 +199,7 @@ describe("validateManifest", () => {
       services: {
         user: {
           path: tempDir,
+          hasClaudeMd: false,
           endpoints: ["https://user-service.example.com/api/users"],
           sources: ["/app/client.ts"],
         },
@@ -212,6 +222,7 @@ describe("validateManifest", () => {
       services: {
         user: {
           path: tempDir,
+          hasClaudeMd: false,
           endpoints: ["https://user-service.example.com/api/users"],
           sources: ["/app/client.ts"],
         },
@@ -243,6 +254,7 @@ describe("validateManifest", () => {
       services: {
         user: {
           path: "/nonexistent/path",
+          hasClaudeMd: false,
           endpoints: ["https://user-service.example.com/api/users"],
           sources: ["/app/client.ts"],
         },
@@ -260,6 +272,50 @@ describe("validateManifest", () => {
   });
 });
 
+describe("CLAUDE.md warnings in validateManifest", () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = createTempDir();
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("adds warning when service has hasClaudeMd false", () => {
+    const manifest: BasicManifest = {
+      mode: "basic",
+      services: {
+        auth: { path: tempDir, hasClaudeMd: false },
+      },
+    };
+
+    const report = validateManifest(manifest);
+
+    assert.equal(report.allPassed, true); // warnings don't fail
+    const authCheck = report.checks.find((c) => c.name === "auth");
+    assert.equal(authCheck?.status, "ok");
+    assert.ok(authCheck!.warnings.length > 0);
+    assert.ok(authCheck!.warnings[0].includes("no CLAUDE.md"));
+  });
+
+  it("does not warn when service has hasClaudeMd true", () => {
+    fs.writeFileSync(path.join(tempDir, "CLAUDE.md"), "# Context", "utf-8");
+    const manifest: BasicManifest = {
+      mode: "basic",
+      services: {
+        auth: { path: tempDir, hasClaudeMd: true },
+      },
+    };
+
+    const report = validateManifest(manifest);
+
+    const authCheck = report.checks.find((c) => c.name === "auth");
+    assert.equal(authCheck!.warnings.length, 0);
+  });
+});
+
 describe("printReport", () => {
   it("prints OK for passing services", () => {
     const logs: string[] = [];
@@ -267,7 +323,7 @@ describe("printReport", () => {
     console.log = (msg: string) => logs.push(msg);
 
     const report: DoctorReport = {
-      checks: [{ name: "auth", status: "ok", issues: [] }],
+      checks: [{ name: "auth", status: "ok", issues: [], warnings: [] }],
       allPassed: true,
     };
     printReport(report);
@@ -289,6 +345,7 @@ describe("printReport", () => {
           name: "payments",
           status: "fail",
           issues: ["path does not exist: /nonexistent"],
+          warnings: [],
         },
       ],
       allPassed: false,
@@ -309,11 +366,12 @@ describe("printReport", () => {
 
     const report: DoctorReport = {
       checks: [
-        { name: "auth", status: "ok", issues: [] },
+        { name: "auth", status: "ok", issues: [], warnings: [] },
         {
           name: "payments",
           status: "fail",
           issues: ["path does not exist: /nonexistent"],
+          warnings: [],
         },
       ],
       allPassed: false,
@@ -325,5 +383,28 @@ describe("printReport", () => {
     assert.ok(logs.some((l) => l.includes("auth: OK")));
     assert.ok(logs.some((l) => l.includes("payments: FAIL")));
     assert.ok(logs.some((l) => l.includes("1 service(s) failed")));
+  });
+
+  it("prints WARN for services with warnings but ok status", () => {
+    const logs: string[] = [];
+    const originalLog = console.log;
+    console.log = (msg: string) => logs.push(msg);
+
+    const report: DoctorReport = {
+      checks: [{
+        name: "payments",
+        status: "ok",
+        issues: [],
+        warnings: ["no CLAUDE.md found at /repos/payments/CLAUDE.md"],
+      }],
+      allPassed: true,
+    };
+    printReport(report);
+
+    console.log = originalLog;
+
+    assert.ok(logs.some((l) => l.includes("payments: WARN")));
+    assert.ok(logs.some((l) => l.includes("no CLAUDE.md")));
+    assert.ok(logs.some((l) => l.includes("All checks passed")));
   });
 });

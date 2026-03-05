@@ -7,6 +7,7 @@ export interface ServiceCheck {
   name: string;
   status: "ok" | "fail";
   issues: string[];
+  warnings: string[];
 }
 
 export interface DoctorReport {
@@ -35,6 +36,7 @@ export function checkServicePath(name: string, servicePath: string): ServiceChec
     name,
     status: issues.length === 0 ? "ok" : "fail",
     issues,
+    warnings: [],
   };
 }
 
@@ -154,6 +156,13 @@ export function validateManifest(manifest: Manifest): DoctorReport {
       }
     }
 
+    // Check for CLAUDE.md presence
+    if (check.status === "ok" && !entry.hasClaudeMd) {
+      check.warnings.push(
+        `no CLAUDE.md found at ${entry.path}/CLAUDE.md`
+      );
+    }
+
     checks.push(check);
   }
 
@@ -171,8 +180,12 @@ export function printReport(report: DoctorReport): void {
   console.log("─".repeat(40));
 
   for (const check of report.checks) {
-    if (check.status === "ok") {
+    if (check.status === "ok" && check.warnings.length === 0) {
       console.log(`  ${check.name}: OK`);
+    } else if (check.status === "ok" && check.warnings.length > 0) {
+      for (const warning of check.warnings) {
+        console.log(`  ${check.name}: WARN — ${warning}`);
+      }
     } else {
       for (const issue of check.issues) {
         console.log(`  ${check.name}: FAIL — ${issue}`);
