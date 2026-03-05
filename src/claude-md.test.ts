@@ -15,7 +15,7 @@ describe("generateClaudeBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -29,7 +29,7 @@ describe("generateClaudeBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -43,8 +43,8 @@ describe("generateClaudeBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
-        payments: { path: "/repos/payments" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
+        payments: { path: "/repos/payments", hasClaudeMd: false },
       },
     };
 
@@ -60,7 +60,7 @@ describe("generateClaudeBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -77,6 +77,7 @@ describe("generateClaudeBlock", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user-api.example.com/users", "USER_SERVICE_URL"],
           sources: ["/app/client.ts"],
         },
@@ -95,6 +96,7 @@ describe("generateClaudeBlock", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user-api.example.com/users"],
           sources: ["/app/client.ts", "/app/api.ts"],
         },
@@ -185,7 +187,7 @@ describe("writeClaudeMd", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -206,7 +208,7 @@ describe("writeClaudeMd", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -230,7 +232,7 @@ describe("writeClaudeMd", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        payments: { path: "/repos/payments" },
+        payments: { path: "/repos/payments", hasClaudeMd: false },
       },
     };
 
@@ -251,7 +253,7 @@ describe("writeClaudeMd", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -282,6 +284,7 @@ describe("writeClaudeMd", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user.example.com/api"],
           sources: ["/app/client.ts"],
         },
@@ -303,7 +306,7 @@ describe("writeClaudeMd", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 

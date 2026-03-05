@@ -15,7 +15,7 @@ describe("generateCursorrulesBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -29,7 +29,7 @@ describe("generateCursorrulesBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -43,8 +43,8 @@ describe("generateCursorrulesBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
-        payments: { path: "/repos/payments" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
+        payments: { path: "/repos/payments", hasClaudeMd: false },
       },
     };
 
@@ -60,7 +60,7 @@ describe("generateCursorrulesBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth-service" },
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
       },
     };
 
@@ -75,6 +75,7 @@ describe("generateCursorrulesBlock", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user-api.example.com/users", "USER_SERVICE_URL"],
           sources: ["/app/client.ts"],
         },
@@ -93,6 +94,7 @@ describe("generateCursorrulesBlock", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user-api.example.com/users"],
           sources: ["/app/client.ts", "/app/api.ts"],
         },
@@ -148,7 +150,7 @@ describe("generateCursorrulesBlock", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -178,7 +180,7 @@ describe("writeCursorrules", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -199,7 +201,7 @@ describe("writeCursorrules", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -223,7 +225,7 @@ describe("writeCursorrules", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        payments: { path: "/repos/payments" },
+        payments: { path: "/repos/payments", hasClaudeMd: false },
       },
     };
 
@@ -244,7 +246,7 @@ describe("writeCursorrules", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
@@ -275,6 +277,7 @@ describe("writeCursorrules", () => {
       services: {
         user: {
           path: "/repos/user-service",
+          hasClaudeMd: false,
           endpoints: ["https://user.example.com/api"],
           sources: ["/app/client.ts"],
         },
@@ -296,7 +299,7 @@ describe("writeCursorrules", () => {
     const manifest: Manifest = {
       mode: "basic",
       services: {
-        auth: { path: "/repos/auth" },
+        auth: { path: "/repos/auth", hasClaudeMd: false },
       },
     };
 
