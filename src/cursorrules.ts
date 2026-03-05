@@ -32,6 +32,10 @@ export function generateCursorrulesBlock(manifest: Manifest): string {
       lines.push(`## ${name}`);
       lines.push(`# Path: ${entry.path}`);
 
+      if (entry.hasClaudeMd) {
+        lines.push(`# Context file: ${entry.path}/CLAUDE.md`);
+      }
+
       if (manifest.mode === "detailed") {
         const detailed = entry as DetailedServiceEntry;
 

@@ -117,6 +117,33 @@ describe("generateCursorrulesBlock", () => {
     assert.ok(block.endsWith("# repo-mesh:end"));
   });
 
+  it("includes context file line when hasClaudeMd is true in basic mode", () => {
+    const manifest: Manifest = {
+      mode: "basic",
+      services: {
+        auth: { path: "/repos/auth-service", hasClaudeMd: true },
+      },
+    };
+
+    const block = generateCursorrulesBlock(manifest);
+
+    assert.ok(block.includes("Context file:"));
+    assert.ok(block.includes("/repos/auth-service/CLAUDE.md"));
+  });
+
+  it("does not include context file line when hasClaudeMd is false", () => {
+    const manifest: Manifest = {
+      mode: "basic",
+      services: {
+        auth: { path: "/repos/auth-service", hasClaudeMd: false },
+      },
+    };
+
+    const block = generateCursorrulesBlock(manifest);
+
+    assert.ok(!block.includes("Context file"));
+  });
+
   it("uses # comment syntax instead of HTML comments", () => {
     const manifest: Manifest = {
       mode: "basic",
